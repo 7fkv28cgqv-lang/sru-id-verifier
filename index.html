@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SRU ID Verifier</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+    body {
+        margin: 0;
+        background: #101216;
+        color: white;
+        font-family: Arial, sans-serif;
+        text-align: center;
+    }
+
+    header {
+        padding: 24px 10px 12px;
+        font-size: 24px;
+        font-weight: bold;
+    }
+
+    .subtitle {
+        color: #aaa;
+        margin-bottom: 20px;
+    }
+
+    #reader {
+        width: 90%;
+        max-width: 420px;
+        margin: auto;
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    #result {
+        margin: 25px auto;
+        width: 85%;
+        max-width: 400px;
+        padding: 20px;
+        border-radius: 16px;
+        background: #1b1e24;
+        display: none;
+    }
+
+    .verified {
+        color: #35e06f;
+        font-size: 26px;
+        font-weight: bold;
+    }
+
+    .rejected {
+        color: #ff4545;
+        font-size: 26px;
+        font-weight: bold;
+    }
+
+    .info {
+        margin-top: 15px;
+        line-height: 1.8;
+        word-break: break-all;
+    }
+</style>
+</head>
+
+<body>
+
+<header>SRU ID VERIFIER</header>
+<div class="subtitle">Strongest Revolution Union</div>
+
+<div id="reader"></div>
+
+<div id="result">
+    <div id="status"></div>
+    <div id="info" class="info"></div>
+</div>
+
+<script>
+
+const OFFICIAL_URL = "https://sites.google.com/view/strongestrevolutionpasssiteypa/home?authuser=0/id/";
+
+function verifyQR(text) {
+
+    const result = document.getElementById("result");
+    const status = document.getElementById("status");
+    const info = document.getElementById("info");
+
+    result.style.display = "block";
+
+    try {
+
+        const url = new URL(text);
+
+        if (url.origin + url.pathname.startsWith(OFFICIAL_URL)) {
+
+            status.className = "verified";
+            status.textContent = "✓ VERIFIED";
+
+            info.innerHTML =
+                "<b>SRU OFFICIAL</b><br><br>" +
+                "URL:<br>" +
+                url.href;
+
+        } else {
+
+            status.className = "rejected";
+            status.textContent = "✕ REJECTED";
+
+            info.innerHTML =
+                "<b>非公式URL</b><br><br>" +
+                "このQRコードはSRU公式URLではありません。";
+        }
+
+    } catch {
+
+        status.className = "rejected";
+        status.textContent = "✕ INVALID";
+
+        info.innerHTML =
+            "QRコードに有効なURLが含まれていません。";
+    }
+}
+
+const scanner = new Html5Qrcode("reader");
+
+scanner.start(
+    { facingMode: "environment" },
+    {
+        fps: 10,
+        qrbox: {
+            width: 250,
+            height: 250
+        }
+    },
+    (decodedText) => {
+
+        scanner.stop();
+
+        verifyQR(decodedText);
+
+    },
+    () => {
+        // QR未検出時は何もしない
+    }
+).catch(err => {
+
+    document.getElementById("reader").innerHTML =
+        "<p>カメラを起動できませんでした。</p>";
+
+});
+
+</script>
+
+</body>
+</html>
