@@ -85,6 +85,19 @@
     .reset-button {
         cursor: pointer;
     }
+
+    .sound-button {
+        display: inline-block;
+        margin: 15px auto;
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: none;
+        background: #35e06f;
+        color: #101216;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+    }
 </style>
 </head>
 
@@ -95,6 +108,19 @@
 <div class="subtitle">
     Strongest Revolution Union
 </div>
+
+<!--
+    iPhone Safariでは、最初のユーザー操作で
+    AudioContextを有効化する必要がある場合があります。
+-->
+
+<button
+    id="soundButton"
+    class="sound-button"
+    onclick="enableSound()"
+>
+    🔊 電子音を有効化
+</button>
 
 <div id="reader"></div>
 
@@ -166,10 +192,7 @@ const SRU_MEMBERS = {
         role: "物理爆撃長"
     },
 
-    /* I副代表
-       QRの中身：
-       01001001 I 副代表
-    */
+    /* I副代表 */
 
     "01001001 I 副代表": {
         id: "01001001",
@@ -187,7 +210,78 @@ const SRU_MEMBERS = {
 
 
 /* =====================================
-   認証成功電子音
+   AudioContext
+===================================== */
+
+let audioContext = null;
+
+
+/* =====================================
+   電子音を有効化
+   iPhone Safari対策
+===================================== */
+
+function enableSound() {
+
+    const AudioContext =
+        window.AudioContext ||
+        window.webkitAudioContext;
+
+    if (!AudioContext) {
+        alert("この端末ではWeb Audioが利用できません。");
+        return;
+    }
+
+    if (!audioContext) {
+        audioContext =
+            new AudioContext();
+    }
+
+    if (audioContext.state === "suspended") {
+
+        audioContext.resume();
+
+    }
+
+    /*
+       無音の短い音を再生して
+       Safariの音声再生許可を取得
+    */
+
+    const oscillator =
+        audioContext.createOscillator();
+
+    const gain =
+        audioContext.createGain();
+
+    gain.gain.value = 0.0001;
+
+    oscillator.connect(gain);
+
+    gain.connect(
+        audioContext.destination
+    );
+
+    oscillator.start();
+
+    oscillator.stop(
+        audioContext.currentTime + 0.01
+    );
+
+
+    const button =
+        document.getElementById("soundButton");
+
+    button.textContent =
+        "🔊 電子音 ON";
+
+    button.style.background =
+        "#35e06f";
+}
+
+
+/* =====================================
+   認証成功音
    ピコン♪
 ===================================== */
 
@@ -199,8 +293,19 @@ function playSuccessSound() {
 
     if (!AudioContext) return;
 
-    const audioContext =
-        new AudioContext();
+
+    if (!audioContext) {
+        audioContext =
+            new AudioContext();
+    }
+
+
+    if (audioContext.state === "suspended") {
+
+        audioContext.resume();
+
+    }
+
 
     const oscillator =
         audioContext.createOscillator();
@@ -208,23 +313,34 @@ function playSuccessSound() {
     const gain =
         audioContext.createGain();
 
-    oscillator.type = "sine";
 
-    /* 1音目 */
+    oscillator.type =
+        "sine";
+
+
+    /*
+       1音目
+    */
 
     oscillator.frequency.setValueAtTime(
         880,
         audioContext.currentTime
     );
 
-    /* 2音目 */
+
+    /*
+       2音目
+    */
 
     oscillator.frequency.setValueAtTime(
         1320,
         audioContext.currentTime + 0.08
     );
 
-    /* 音量 */
+
+    /*
+       音量
+    */
 
     gain.gain.setValueAtTime(
         0.0001,
@@ -241,13 +357,16 @@ function playSuccessSound() {
         audioContext.currentTime + 0.18
     );
 
+
     oscillator.connect(gain);
 
     gain.connect(
         audioContext.destination
     );
 
+
     oscillator.start();
+
 
     oscillator.stop(
         audioContext.currentTime + 0.18
@@ -256,7 +375,7 @@ function playSuccessSound() {
 
 
 /* =====================================
-   認証失敗電子音
+   認証失敗音
    ブッ
 ===================================== */
 
@@ -268,8 +387,19 @@ function playRejectSound() {
 
     if (!AudioContext) return;
 
-    const audioContext =
-        new AudioContext();
+
+    if (!audioContext) {
+        audioContext =
+            new AudioContext();
+    }
+
+
+    if (audioContext.state === "suspended") {
+
+        audioContext.resume();
+
+    }
+
 
     const oscillator =
         audioContext.createOscillator();
@@ -277,12 +407,16 @@ function playRejectSound() {
     const gain =
         audioContext.createGain();
 
-    oscillator.type = "square";
+
+    oscillator.type =
+        "square";
+
 
     oscillator.frequency.setValueAtTime(
         220,
         audioContext.currentTime
     );
+
 
     gain.gain.setValueAtTime(
         0.0001,
@@ -299,13 +433,16 @@ function playRejectSound() {
         audioContext.currentTime + 0.18
     );
 
+
     oscillator.connect(gain);
 
     gain.connect(
         audioContext.destination
     );
 
+
     oscillator.start();
+
 
     oscillator.stop(
         audioContext.currentTime + 0.18
@@ -332,15 +469,21 @@ function verifyQR(text) {
         document.getElementById("officialLink");
 
 
-    result.style.display = "block";
+    result.style.display =
+        "block";
 
 
-    /* 前後の空白だけ除去 */
+    /*
+       QR前後の空白だけ除去
+    */
 
-    const qrData = text.trim();
+    const qrData =
+        text.trim();
 
 
-    /* QR全体を完全一致 */
+    /*
+       QR全体を完全一致
+    */
 
     const member =
         SRU_MEMBERS[qrData];
@@ -352,9 +495,8 @@ function verifyQR(text) {
 
     if (member) {
 
-        /* ピコン♪ */
-
         playSuccessSound();
+
 
         status.className =
             "verified";
@@ -393,9 +535,8 @@ function verifyQR(text) {
 
     else {
 
-        /* ブッ */
-
         playRejectSound();
+
 
         status.className =
             "rejected";
@@ -466,7 +607,9 @@ function startScanner() {
 
         function(errorMessage) {
 
-            /* QR未検出時は何もしない */
+            /*
+               QR未検出時は何もしない
+            */
 
         }
 
