@@ -81,6 +81,10 @@
         text-decoration: none;
         font-size: 16px;
     }
+
+    .reset-button {
+        cursor: pointer;
+    }
 </style>
 </head>
 
@@ -125,7 +129,7 @@
 <script>
 
 /* =====================================
-   SRU 公式サイト
+   SRU公式サイト
 ===================================== */
 
 const SRU_OFFICIAL_SITE =
@@ -134,7 +138,6 @@ const SRU_OFFICIAL_SITE =
 
 /* =====================================
    SRU公式登録QR
-   QRコードの「中身全体」を登録
 ===================================== */
 
 const SRU_MEMBERS = {
@@ -163,7 +166,12 @@ const SRU_MEMBERS = {
         role: "物理爆撃長"
     },
 
-    "01001001 I副代表": {
+    /* I副代表
+       QRの中身：
+       01001001 I 副代表
+    */
+
+    "01001001 I 副代表": {
         id: "01001001",
         name: "I",
         role: "副代表"
@@ -179,7 +187,134 @@ const SRU_MEMBERS = {
 
 
 /* =====================================
-   QR認証処理
+   認証成功電子音
+   ピコン♪
+===================================== */
+
+function playSuccessSound() {
+
+    const AudioContext =
+        window.AudioContext ||
+        window.webkitAudioContext;
+
+    if (!AudioContext) return;
+
+    const audioContext =
+        new AudioContext();
+
+    const oscillator =
+        audioContext.createOscillator();
+
+    const gain =
+        audioContext.createGain();
+
+    oscillator.type = "sine";
+
+    /* 1音目 */
+
+    oscillator.frequency.setValueAtTime(
+        880,
+        audioContext.currentTime
+    );
+
+    /* 2音目 */
+
+    oscillator.frequency.setValueAtTime(
+        1320,
+        audioContext.currentTime + 0.08
+    );
+
+    /* 音量 */
+
+    gain.gain.setValueAtTime(
+        0.0001,
+        audioContext.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.25,
+        audioContext.currentTime + 0.01
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        audioContext.currentTime + 0.18
+    );
+
+    oscillator.connect(gain);
+
+    gain.connect(
+        audioContext.destination
+    );
+
+    oscillator.start();
+
+    oscillator.stop(
+        audioContext.currentTime + 0.18
+    );
+}
+
+
+/* =====================================
+   認証失敗電子音
+   ブッ
+===================================== */
+
+function playRejectSound() {
+
+    const AudioContext =
+        window.AudioContext ||
+        window.webkitAudioContext;
+
+    if (!AudioContext) return;
+
+    const audioContext =
+        new AudioContext();
+
+    const oscillator =
+        audioContext.createOscillator();
+
+    const gain =
+        audioContext.createGain();
+
+    oscillator.type = "square";
+
+    oscillator.frequency.setValueAtTime(
+        220,
+        audioContext.currentTime
+    );
+
+    gain.gain.setValueAtTime(
+        0.0001,
+        audioContext.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.15,
+        audioContext.currentTime + 0.01
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        audioContext.currentTime + 0.18
+    );
+
+    oscillator.connect(gain);
+
+    gain.connect(
+        audioContext.destination
+    );
+
+    oscillator.start();
+
+    oscillator.stop(
+        audioContext.currentTime + 0.18
+    );
+}
+
+
+/* =====================================
+   QR認証
 ===================================== */
 
 function verifyQR(text) {
@@ -200,28 +335,29 @@ function verifyQR(text) {
     result.style.display = "block";
 
 
-    /*
-       QRコードの前後に余計な空白が
-       入っていても認証できるようにする
-    */
+    /* 前後の空白だけ除去 */
 
     const qrData = text.trim();
 
 
-    /*
-       登録されたQR内容と完全一致するか確認
-    */
+    /* QR全体を完全一致 */
 
-    const member = SRU_MEMBERS[qrData];
+    const member =
+        SRU_MEMBERS[qrData];
 
 
     /* =================================
-       認証成功
+       VERIFIED
     ================================= */
 
     if (member) {
 
-        status.className = "verified";
+        /* ピコン♪ */
+
+        playSuccessSound();
+
+        status.className =
+            "verified";
 
         status.textContent =
             "✓ VERIFIED";
@@ -252,12 +388,17 @@ function verifyQR(text) {
 
 
     /* =================================
-       認証失敗
+       REJECTED
     ================================= */
 
     else {
 
-        status.className = "rejected";
+        /* ブッ */
+
+        playRejectSound();
+
+        status.className =
+            "rejected";
 
         status.textContent =
             "✕ REJECTED";
@@ -325,9 +466,7 @@ function startScanner() {
 
         function(errorMessage) {
 
-            /*
-               QRが見つからない間は何もしない
-            */
+            /* QR未検出時は何もしない */
 
         }
 
@@ -354,7 +493,7 @@ function restartScanner() {
 
 
 /* =====================================
-   アプリ起動
+   起動
 ===================================== */
 
 startScanner();
